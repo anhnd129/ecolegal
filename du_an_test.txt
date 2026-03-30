@@ -1,0 +1,10 @@
+Báo cáo đề xuất dự án: Xây dựng nhà máy sản xuất linh kiện điện tử.
+Mục tiêu sản xuất: Sản xuất và lắp ráp linh kiện điện tử.
+Quy mô, công suất: 50.000 sản phẩm/năm, tương đương 100 tấn/năm.
+Loại hình sản xuất: Công nghiệp điện tử.
+Các yếu tố nhạy cảm về môi trường: chuyển đổi 15 ha đất trồng lúa 2 vụ.
+Vị trí thực hiện dự án: Khu công nghiệp X, tỉnh Y.
+Diện tích thực hiện dự án: 12 ha.
+Quy trình công nghệ: Lắp ráp cơ học, hàn, kiểm tra, đóng gói.
+Thông tin về phát sinh chất thải: Nước thải công nghiệp 15m3/ngày đêm. Nước thải sinh hoạt, Rác thải rắn sinh hoạt, rác thải công nghiệp thông thường, rác thải nguy hại (chì, thiếc hàn, giẻ lau dính dầu).
+Dự án chưa có ĐTM và Giấy phép môi trường.

@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+      - "6080:6080"   # noVNC web interface — dùng để đăng nhập NotebookLM trong container
+    volumes:
+      - .:/app
+      - ./notebooklm_data:/root/.notebooklm
+      - ./tmp_uploads:/tmp/uploads
+    environment:
+      - WORKERS=1  # Optimize for 4GB NAS DS918+
+    restart: unless-stopped
+    mem_limit: 768m
+    mem_reservation: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

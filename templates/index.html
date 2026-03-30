@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoLegal Lookup - Tra cứu Thủ tục Môi trường</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            margin: 0;
+            overflow: hidden;
+            /* App-like layout */
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        /* Custom Scrollbar for sleekness */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(14, 165, 233, 0.3);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(14, 165, 233, 0.6);
+        }
+
+        /* Markdown prose styling */
+        .prose h1,
+        .prose h2,
+        .prose h3 {
+            color: #0f172a;
+            font-weight: 700;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+
+        .prose p {
+            margin-bottom: 1em;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .prose ul,
+        .prose ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+
+        .prose li {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #0ea5e9;
+        }
+
+        /* Print formatting */
+        @media print {
+            aside {
+                display: none !important;
+            }
+
+            main {
+                width: 100% !important;
+                overflow: visible !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .glass-panel {
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen flex text-slate-800">
+
+    <!-- LEFT COLUMN: History -->
+    <aside class="w-72 h-full glass-panel border-r border-white flex flex-col z-10 hidden md:flex flex-shrink-0">
+        <div class="p-6 border-b border-sky-100/50">
+            <h2 class="text-xl font-bold text-sky-800 flex items-center gap-2">
+                🌟 Lịch sử tra cứu
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Lưu trữ cục bộ trên trình duyệt</p>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+            <!-- History items injection -->
+            <p class="text-sm text-slate-400 text-center mt-4 italic" id="emptyHistoryMsg">Chưa có lịch sử tra cứu nào.
+            </p>
+        </div>
+        <div class="p-4 border-t border-sky-100/50 flex justify-end">
+            <button id="clearHistoryBtn" class="text-sm text-rose-500 font-medium hover:underline">Xóa lịch sử</button>
+        </div>
+    </aside>
+
+    <!-- CENTER COLUMN: Main Content -->
+    <main class="flex-1 h-full overflow-y-auto flex flex-col p-4 md:p-8 relative">
+        <div class="max-w-4xl w-full mx-auto flex flex-col gap-6">
+
+            <!-- Sticky Header -->
+            <header class="text-center no-print pb-4">
+                <h1
+                    class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-indigo-600 tracking-tight">
+                    EcoLegal Lookup
+                </h1>
+                <p class="text-slate-500 mt-2 font-medium">Hệ thống Trợ lý AI Tra cứu Pháp luật Môi trường 2026</p>
+            </header>
+
+            <!-- Upload Zone -->
+            <div id="uploadZone"
+                class="glass-panel rounded-3xl p-8 border-2 border-dashed border-sky-300 hover:border-sky-500 transition-colors text-center cursor-pointer group no-print">
+                <input type="file" id="fileInput" class="hidden" accept=".pdf,.docx,.txt" multiple>
+                <div
+                    class="w-16 h-16 rounded-full bg-sky-100 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <svg class="w-8 h-8 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-700">Kéo thả tệp dự án vào đây</h3>
+                <p class="text-sm text-slate-500 mt-2">Hỗ trợ định dạng PDF, DOCX, TXT.</p>
+                <div id="fileList" class="mt-4 flex flex-wrap justify-center gap-2"></div>
+                <button id="processBtn"
+                    class="mt-6 px-8 py-3 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold rounded-full shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed hidden transform active:scale-95">
+                    Tra Cứu Dự Án Này
+                </button>
+            </div>
+
+            <!-- Error Display -->
+            <div id="errorDisplay"
+                class="hidden glass-panel rounded-2xl p-4 border border-rose-300 bg-rose-50/80 text-rose-800 text-sm font-medium no-print">
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingContainer"
+                class="hidden glass-panel rounded-3xl p-10 flex flex-col items-center justify-center text-center">
+                <div class="w-12 h-12 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin mb-4"></div>
+                <h3 id="loadingTitle" class="text-xl font-bold text-sky-700">Đang khởi tạo sổ tay...</h3>
+                <p id="loadingDesc" class="text-slate-500 mt-2 max-w-md">Do AI cần thời gian đọc chính xác từng trang
+                    PDF để đối chiếu Luật hiện hành, vui lòng đợi từ 1-2 phút.</p>
+            </div>
+
+            <!-- Result Report Area -->
+            <div id="resultContainer"
+                class="hidden glass-panel rounded-3xl p-6 md:p-10 shadow-xl relative min-h-[500px]">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4 no-print">
+                    <h2 class="text-2xl font-bold text-slate-800">Kết quả Tra cứu Pháp lý</h2>
+                    <div class="flex gap-2">
+                        <button id="newSearchBtn"
+                            class="px-4 py-2 bg-sky-100 text-sky-700 text-sm font-semibold rounded-lg hover:bg-sky-200 transition border border-sky-300">
+                            🔄 Tra Cứu Mới
+                        </button>
+                        <button id="exportPdfBtn"
+                            class="px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg hover:bg-slate-700 transition">
+                            🖨️ Xuất Báo Cáo
+                        </button>
+                    </div>
+                </div>
+                <!-- Project Summary (Hidden strictly, injected by JS) -->
+                <div id="activeProjectContext" class="hidden"></div>
+
+                <!-- Markdown Report rendered safely -->
+                <div id="markdownContent" class="prose max-w-none mb-8"></div>
+
+                <!-- Integrated Chat Area -->
+                <div id="chatSection" class="mt-8 pt-6 border-t border-slate-200 no-print flex flex-col gap-4">
+                    <h3 class="text-xl font-bold text-indigo-700 flex items-center gap-2">
+                        💬 Hỏi đáp thêm về dự án này
+                    </h3>
+                    <div id="chatMessages" class="flex flex-col gap-4 mb-2 max-h-[400px] overflow-y-auto pr-2">
+                        <div
+                            class="bg-indigo-50 border border-indigo-100 text-slate-700 p-3 rounded-2xl rounded-tl-none text-sm self-start max-w-[90%] font-medium">
+                            Hãy upload 1 tài liệu dự án để tôi đọc trước, sau đó bạn có thể hỏi tôi bất cứ điều gì về
+                            kết quả quy trình!
+                        </div>
+                    </div>
+                    <form id="chatForm" class="flex gap-2 relative mt-4">
+                        <input type="text" id="chatInput" placeholder="Nhập câu hỏi..." disabled
+                            class="w-full pl-4 pr-12 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white/80 disabled:opacity-50 text-sm">
+                        <button type="submit" id="chatSubmitBtn" disabled
+                            class="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl p-2 transition-colors flex items-center justify-center shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+
+
+    <script src="/static/app.js?v=3.4"></script>
+</body>
+
+</html>

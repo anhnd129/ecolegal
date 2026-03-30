@@ -1,0 +1,30 @@
+# Sensitive credentials - NEVER commit
+.env
+storage_state.json
+notebooklm_data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Temp uploads
+tmp_uploads/
+
+# Claude Code internals
+.claude/
+
+# Test files (optional - remove if you want to keep them)
+# test_*.py
+
+# OS
+.DS_Store
+Thumbs.db

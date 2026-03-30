@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoLegal Lookup - Cấu hình Hệ thống</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg p-8 rounded-3xl">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold text-slate-800">Cấu hình Hệ thống</h1>
+            <div id="statusBadge"
+                class="px-3 py-1 text-sm font-semibold rounded-full bg-slate-200 text-slate-600 animate-pulse">
+                Đang kiểm tra...
+            </div>
+        </div>
+
+        <!-- Session Health Panel -->
+        <div id="sessionPanel" class="mb-6 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-semibold text-slate-700">Trạng thái phiên NotebookLM</span>
+                <button id="pingBtn"
+                    class="px-3 py-1 bg-sky-100 text-sky-700 text-xs font-semibold rounded-lg hover:bg-sky-200 transition">
+                    Kiểm tra ngay
+                </button>
+            </div>
+            <div class="space-y-1 text-slate-500">
+                <div>Lần kiểm tra gần nhất: <span id="lastChecked" class="font-medium text-slate-700">—</span></div>
+                <div>Lần hoạt động hợp lệ: <span id="lastValid" class="font-medium text-slate-700">—</span></div>
+                <div id="cookieExpiryRow" class="hidden">
+                    Cookie hết hạn sau: <span id="cookieExpiryDays" class="font-bold">—</span> ngày
+                    <span id="cookieExpiryDate" class="text-xs text-slate-400 ml-1"></span>
+                </div>
+                <div id="sessionError" class="hidden text-rose-600 font-medium mt-1"></div>
+            </div>
+            <p class="mt-2 text-xs text-slate-400">Keep-alive tự động chạy mỗi 15 phút. Khi cookie hết hạn cần tải lại storage_state.json mới.</p>
+        </div>
+
+        <!-- In-Container Login Section -->
+        <div class="mb-6 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-semibold text-indigo-800">🖥️ Đăng nhập NotebookLM trong Container</span>
+                <button id="loginStartBtn"
+                    class="px-3 py-1 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition">
+                    Bắt đầu đăng nhập
+                </button>
+            </div>
+            <p class="text-indigo-600 text-xs mb-3">
+                Mở trình duyệt Chromium ngay trong container NAS. Dùng noVNC để điều khiển và hoàn tất đăng nhập Google.
+                Session được tạo từ chính môi trường NAS → không bị lỗi "location mismatch".
+            </p>
+
+            <!-- Log output -->
+            <div id="loginLog" class="hidden bg-slate-900 text-green-400 font-mono text-xs rounded-xl p-3 max-h-32 overflow-y-auto mb-3 space-y-0.5"></div>
+
+            <!-- noVNC link + confirm button (hiện sau khi start) -->
+            <div id="vncSection" class="hidden space-y-3">
+                <div>
+                    <p class="text-indigo-700 font-medium text-xs mb-2">
+                        👆 Bước 1: Mở noVNC để thao tác trong trình duyệt container:
+                    </p>
+                    <a id="vncLink" href="#" target="_blank"
+                        class="inline-block px-4 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold text-xs rounded-lg border border-indigo-300 transition">
+                        🖥️ Mở noVNC Viewer →
+                    </a>
+                </div>
+                <div class="border-t border-indigo-200 pt-3">
+                    <p class="text-indigo-700 font-medium text-xs mb-2">
+                        ✅ Bước 2: Sau khi đăng nhập Google xong trong noVNC, bấm nút này:
+                    </p>
+                    <button id="loginConfirmBtn"
+                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+                        ✅ Xác nhận đã đăng nhập xong
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <form id="configForm" class="space-y-6">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">ID Sổ tay Pháp lý (Legal Notebook
+                    ID)</label>
+                <input type="text" id="legalNotebookId" name="legal_notebook_id" required
+                    value="{{ legal_notebook_id }}"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-shadow bg-white/50"
+                    placeholder="Ví dụ: abc123xyz-...">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Tệp xác thực (storage_state.json)</label>
+                <input type="file" id="storageState" name="storage_state" accept=".json"
+                    class="w-full text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 transition-colors">
+                <p class="mt-2 text-xs text-slate-500">Chỉ tải lên nếu cần làm mới phiên đăng nhập NotebookLM.</p>
+            </div>
+
+            <button type="submit" id="submitBtn"
+                class="w-full py-3 px-4 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-md transition-transform transform active:scale-95">
+                Lưu Cấu Hình
+            </button>
+        </form>
+
+        <div id="alertBox" class="hidden mt-6 p-4 rounded-xl text-sm font-medium"></div>
+        <div class="mt-4 text-center">
+            <a href="/" class="text-sky-600 hover:underline text-sm font-semibold">Quay lại trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+        function formatDateTime(isoString) {
+            if (!isoString) return '—';
+            try {
+                return new Date(isoString).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+            } catch {
+                return isoString;
+            }
+        }
+
+        function updateSessionPanel(data) {
+            const panel = document.getElementById('sessionPanel');
+            const statusBadge = document.getElementById('statusBadge');
+            const lastChecked = document.getElementById('lastChecked');
+            const lastValid = document.getElementById('lastValid');
+            const sessionError = document.getElementById('sessionError');
+
+            panel.classList.remove('hidden');
+            lastChecked.textContent = formatDateTime(data.last_checked);
+            lastValid.textContent = formatDateTime(data.last_valid);
+
+            if (data.error) {
+                sessionError.textContent = 'Lỗi: ' + data.error;
+                sessionError.classList.remove('hidden');
+            } else {
+                sessionError.classList.add('hidden');
+            }
+
+            // Hiển thị thông tin cookie expiry
+            const cookieExpiryRow = document.getElementById('cookieExpiryRow');
+            const cookieExpiryDays = document.getElementById('cookieExpiryDays');
+            const cookieExpiryDate = document.getElementById('cookieExpiryDate');
+            if (data.cookie_expires_in_days !== null && data.cookie_expires_in_days !== undefined) {
+                cookieExpiryRow.classList.remove('hidden');
+                const days = data.cookie_expires_in_days;
+                cookieExpiryDays.textContent = days <= 0 ? 'ĐÃ HẾT HẠN' : days;
+                cookieExpiryDays.className = 'font-bold ' + (days <= 0 ? 'text-rose-600' : days <= 7 ? 'text-amber-600' : 'text-emerald-600');
+                cookieExpiryDate.textContent = data.cookie_expires_at ? '(' + formatDateTime(data.cookie_expires_at) + ')' : '';
+            } else {
+                cookieExpiryRow.classList.add('hidden');
+            }
+
+            statusBadge.classList.remove('bg-slate-200', 'text-slate-600', 'animate-pulse',
+                'bg-emerald-100', 'text-emerald-700', 'bg-rose-100', 'text-rose-700', 'bg-amber-100', 'text-amber-700');
+
+            if (!data.last_checked) {
+                statusBadge.textContent = 'Chờ ping đầu tiên';
+                statusBadge.classList.add('bg-amber-100', 'text-amber-700');
+            } else if (data.is_valid) {
+                statusBadge.textContent = 'Session hợp lệ ✓';
+                statusBadge.classList.add('bg-emerald-100', 'text-emerald-700');
+            } else {
+                statusBadge.textContent = 'Session hết hạn ✗';
+                statusBadge.classList.add('bg-rose-100', 'text-rose-700');
+            }
+        }
+
+        async function fetchSessionStatus() {
+            try {
+                const res = await fetch('/admin/session-status');
+                if (res.ok) {
+                    const data = await res.json();
+                    updateSessionPanel(data);
+                }
+            } catch (err) {
+                console.warn('Session status fetch failed:', err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initial status check
+            try {
+                const res = await fetch('/admin/status');
+                const data = await res.json();
+                if (data.session) {
+                    updateSessionPanel(data.session);
+                }
+            } catch (err) {
+                const statusBadge = document.getElementById('statusBadge');
+                statusBadge.textContent = 'Lỗi kết nối';
+                statusBadge.classList.remove('animate-pulse');
+                statusBadge.classList.add('bg-rose-100', 'text-rose-700');
+            }
+
+            // Auto-refresh session status every 60 seconds
+            setInterval(fetchSessionStatus, 60000);
+
+            // Manual ping button
+            document.getElementById('pingBtn').addEventListener('click', async () => {
+                const btn = document.getElementById('pingBtn');
+                btn.disabled = true;
+                btn.textContent = 'Đang ping...';
+                try {
+                    const res = await fetch('/admin/session-ping', { method: 'POST' });
+                    const data = await res.json();
+                    updateSessionPanel(data);
+                } catch (err) {
+                    console.warn('Ping failed:', err);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Kiểm tra ngay';
+                }
+            });
+
+            // In-Container Login
+            let loginPoller = null;
+            const loginStartBtn = document.getElementById('loginStartBtn');
+            const loginLog = document.getElementById('loginLog');
+            const vncSection = document.getElementById('vncSection');
+            const vncLink = document.getElementById('vncLink');
+            const loginConfirmBtn = document.getElementById('loginConfirmBtn');
+
+            function appendLog(lines) {
+                loginLog.classList.remove('hidden');
+                lines.forEach(line => {
+                    const span = document.createElement('div');
+                    span.textContent = line;
+                    if (line.startsWith('[✓]')) span.style.color = '#4ade80';
+                    else if (line.startsWith('[✗]')) span.style.color = '#f87171';
+                    loginLog.appendChild(span);
+                });
+                loginLog.scrollTop = loginLog.scrollHeight;
+            }
+
+            async function pollLoginStatus() {
+                try {
+                    const res = await fetch('/admin/login-status');
+                    const data = await res.json();
+                    loginLog.innerHTML = '';
+                    appendLog(data.log);
+                    if (data.done) {
+                        clearInterval(loginPoller);
+                        loginPoller = null;
+                        loginStartBtn.disabled = false;
+                        loginStartBtn.textContent = 'Bắt đầu đăng nhập';
+                        if (data.success) setTimeout(fetchSessionStatus, 3000);
+                    }
+                } catch (e) { /* ignore */ }
+            }
+
+            loginConfirmBtn.addEventListener('click', async () => {
+                loginConfirmBtn.disabled = true;
+                loginConfirmBtn.textContent = 'Đang xác nhận...';
+                try {
+                    const res = await fetch('/admin/login-confirm', { method: 'POST' });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        appendLog([`[✗] ${data.error}`]);
+                    } else {
+                        appendLog(['[→] Đã xác nhận. Đang lưu session...']);
+                    }
+                } catch (e) {
+                    appendLog([`[✗] Lỗi: ${e.message}`]);
+                } finally {
+                    loginConfirmBtn.disabled = false;
+                    loginConfirmBtn.textContent = '✅ Xác nhận đã đăng nhập xong';
+                }
+            });
+
+            loginStartBtn.addEventListener('click', async () => {
+                loginStartBtn.disabled = true;
+                loginStartBtn.textContent = 'Đang khởi động...';
+                loginLog.innerHTML = '';
+                loginLog.classList.remove('hidden');
+                vncSection.classList.remove('hidden');
+                vncLink.href = `http://${window.location.hostname}:6080/vnc.html?autoconnect=true&resize=scale`;
+
+                try {
+                    const res = await fetch('/admin/login-start', { method: 'POST' });
+                    if (!res.ok) {
+                        const err = await res.json();
+                        appendLog([`[✗] ${err.error || 'Lỗi khi bắt đầu đăng nhập'}`]);
+                        loginStartBtn.disabled = false;
+                        loginStartBtn.textContent = 'Bắt đầu đăng nhập';
+                        return;
+                    }
+                    loginStartBtn.textContent = 'Đang đăng nhập...';
+                    loginPoller = setInterval(pollLoginStatus, 2000);
+                } catch (e) {
+                    appendLog([`[✗] Lỗi kết nối: ${e.message}`]);
+                    loginStartBtn.disabled = false;
+                    loginStartBtn.textContent = 'Bắt đầu đăng nhập';
+                }
+            });
+
+            // Handle Form Submit
+            document.getElementById('configForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('submitBtn');
+                const alertBox = document.getElementById('alertBox');
+                const fileInput = document.getElementById('storageState');
+
+                btn.disabled = true;
+                btn.textContent = 'Đang lưu...';
+                alertBox.classList.add('hidden');
+
+                const formData = new FormData(e.target);
+
+                try {
+                    const response = await fetch('/admin/config', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        alertBox.textContent = result.message;
+                        alertBox.className = 'mt-6 p-4 rounded-xl text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+                        fileInput.value = '';
+
+                        // Refresh session status after upload (server pings in background)
+                        setTimeout(fetchSessionStatus, 3000);
+                    } else {
+                        throw new Error(result.error || 'Lỗi hệ thống');
+                    }
+                } catch (error) {
+                    alertBox.textContent = error.message;
+                    alertBox.className = 'mt-6 p-4 rounded-xl text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                } finally {
+                    alertBox.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu Cấu Hình';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
